@@ -48,6 +48,7 @@ svg.ill{height:22cqh;width:auto;max-width:80%}
 #ctl button.act{background:var(--cyan);color:#0B1020}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -77,7 +78,7 @@ svg.ill{height:22cqh;width:auto;max-width:80%}
 <b>Tujuan:</b> jatuhkan bola di sisi lawan. Pertama sampai 15 poin dengan selisih minimal 2 menang.<br>
 <kbd>A</kbd>/<kbd>←</kbd> kiri · <kbd>D</kbd>/<kbd>→</kbd> kanan · <kbd>W</kbd>/<kbd>↑</kbd> lompat · <kbd>Space</kbd> pukul<br>
 <b>2 Players (satu keyboard):</b> P1 <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> + <kbd>Space</kbd>/<kbd>F</kbd> pukul · P2 <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> + <kbd>Enter</kbd>/<kbd>L</kbd> pukul<br>
-<b>Online 1 vs 1 (dua perangkat):</b> pilih ONLINE, lalu BUAT ROOM dan kirim kode 4 karakter ke temanmu. Temanmu membuka artifact yang sama, pilih ONLINE → masukkan kode → GABUNG. Pembuat room jadi P1 (kiri), yang gabung jadi P2 (kanan). Kontrol sama seperti 1 Player.<br>
+<b>Online 1 vs 1 (dua perangkat):</b> pilih ONLINE, lalu BUAT ROOM dan kirim kode 4 karakter ke temanmu. Temanmu membuka link game yang sama, pilih ONLINE → masukkan kode → GABUNG. Pembuat room jadi P1 (kiri), yang gabung jadi P2 (kanan). Kontrol sama seperti 1 Player.<br>
 <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> suara<br>
 <b>3 Sentuhan:</b> tiap sisi maksimal 3 sentuhan sebelum bola harus menyeberang. Sentuhan ke-4 = kesalahan, poin untuk lawan. <b>Passing bawah:</b> tekan <kbd>E</kbd> (P2: <kbd>O</kbd>, tombol PASS di HP) saat bola di bawah kepala. Bola dilambungkan tinggi ke area dekat net di sisimu. <b>Set:</b> tombol yang sama saat bola di atas kepala. Bola diangkat di depan net untuk di-spike. HIT mengirim bola langsung ke lawan atau spike. Pass/set PERFECT lebih akurat dan tidak memakai stamina.<br>
 <b>Pancake (dive):</b> tekan <kbd>S</kbd>/<kbd>↓</kbd> (tombol DIVE di HP) untuk meluncur ke arah gerak, telapak tangan datar di lantai, untuk menjangkau bola rendah yang jauh. Bola dipantulkan tinggi. Memakai stamina, ada cooldown.<br><b>Timing:</b> pukul saat bola masuk lingkaran putus-putus di dekat tanganmu. PERFECT tidak memakai stamina, GOOD sedikit, BAD banyak. Stamina rendah melemahkan gerak dan pukulan. Posisi dan sudut bola juga menentukan kecepatan.<br><b>Servis:</b> tekan HIT untuk melempar bola, lalu tekan lagi saat bola turun ke lingkaran. Ganti jenis servis dengan <kbd>Q</kbd> (P2: <kbd>K</kbd>) atau tombol SERVE di HP. <b>Float:</b> lambat dan meliuk tak terduga, receive tidak sempurna +25% stamina. <b>Topspin:</b> cepat dan menukik, receive tidak sempurna +60% stamina (server kehilangan sedikit stamina kecuali servis PERFECT).<br><b>Super Smash:</b> pukul tepat di puncak lompatan saat bola ada di depanmu (lingkaran oranye muncul). Bola super cepat dan sangat sulit diterima.<br><b>Tips:</b> pukul saat melompat untuk spike yang keras. Pukulan dari bawah menghasilkan lambungan tinggi. Di layar sentuh, pakai tombol di bawah lapangan.
@@ -451,10 +452,53 @@ function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=
 function netUI(on){$('bPause').style.display=on?'none':'';$('ctl').classList.toggle('on',on)}
 function netLeave(){const n=net;net=null;if(n){n.u1&&n.u1();n.u2&&n.u2();try{n.room&&n.room.leave()}catch(e){}}netUI(false);mode=uiMode==='online'?'cpu':uiMode}
 function netEnd(msg){netLeave();state='menu';show('lobby');lbReset();lbSay(msg)}
+/* ===== PeerJS transport: meniru API "room" (presence = patch state yang di-merge & dikirim ke lawan) ===== */
+const PEER_CFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'}]}};
+function peerRoom(role,code){
+  return new Promise((resolve,reject)=>{
+    if(typeof Peer==='undefined'){reject({code:'nolib'});return}
+    const id='vr-'+code.toLowerCase();
+    const st={mine:{},theirs:null,conn:null,pcb:[],ecb:[],ccb:[],isOpen:false,dead:false,myId:null,pendingErr:null,opened:false};
+    const peer=role==='host'?new Peer(id,PEER_CFG):new Peer(PEER_CFG);
+    const list=()=>{
+      const a=[{isMe:true,sameTab:true,kind:'viewer',peer:st.myId||role,presence:st.mine}];
+      if(st.conn&&st.theirs)a.push({isMe:false,kind:'viewer',peer:role==='host'?st.conn.peer:'host',presence:st.theirs});
+      return {peers:a}};
+    const notify=()=>{const l=list();st.pcb.slice().forEach(f=>{try{f(l)}catch(e){console.error(e)}})};
+    const setConn=v=>{if(st.isOpen===v)return;st.isOpen=v;st.ccb.slice().forEach(f=>{try{f(v)}catch(e){}})};
+    const wire=c=>{
+      st.conn=c;
+      c.on('open',()=>{setConn(true);try{c.send({p:st.mine})}catch(e){}});
+      c.on('data',d=>{if(d&&d.p){st.theirs=Object.assign(st.theirs||{},d.p);notify()}});
+      c.on('close',()=>{if(st.conn===c){st.conn=null;st.theirs=null;setConn(false);notify()}});
+      c.on('error',()=>{})};
+    const fail=e=>{if(st.ecb.length)st.ecb.slice().forEach(f=>f(e));else st.pendingErr=e};
+    const room={
+      connected:()=>st.isOpen,
+      peers:()=>list().peers,
+      onPeers(cb,ecb){st.pcb.push(cb);if(ecb){st.ecb.push(ecb);if(st.pendingErr){const e=st.pendingErr;st.pendingErr=null;setTimeout(()=>ecb(e),0)}}setTimeout(()=>{if(!st.dead)cb(list())},0);return()=>{st.pcb=st.pcb.filter(f=>f!==cb);st.ecb=st.ecb.filter(f=>f!==ecb)}},
+      onConnection(cb){st.ccb.push(cb);return()=>{st.ccb=st.ccb.filter(f=>f!==cb)}},
+      presence(p){Object.assign(st.mine,p);if(st.conn&&st.isOpen){try{st.conn.send({p})}catch(e){}}return Promise.resolve()},
+      leave(){st.dead=true;try{st.conn&&st.conn.close()}catch(e){}try{peer.destroy()}catch(e){}}
+    };
+    peer.on('open',pid=>{
+      st.myId=pid;st.opened=true;
+      if(role==='host'){
+        peer.on('connection',c=>{if(st.conn&&st.isOpen){c.on('open',()=>{try{c.send({p:{full:1}})}catch(e){}setTimeout(()=>c.close(),300)});return}wire(c)});
+      }else{
+        const c=peer.connect(id,{reliable:true,serialization:'json'});wire(c);
+      }
+      resolve(room)});
+    peer.on('error',e=>{
+      if(!st.opened){reject({code:e.type==='unavailable-id'?'taken':(e.type||'error')});return}
+      if(e.type==='peer-unavailable')return; // guest: host belum ada -> ditangani timeout "room tidak ditemukan"
+      fail({code:e.type||'error'})});
+    peer.on('disconnected',()=>{if(!st.dead&&!peer.destroyed){try{peer.reconnect()}catch(e){}}});
+  })}
 async function netOpen(role,code){
-  const C=window.claude;const R=C&&C.use?await C.use('room'):null;
-  if(!R){lbSay('Mode online hanya jalan kalau halaman ini dibuka lewat link artifact (sudah login) dan temanmu juga bisa membuka artifact yang sama. Untuk satu keyboard pakai 2 PLAYERS.');return false}
-  let nr;try{nr=await R.join('vr-'+code.toLowerCase())}catch(e){lbSay('Gagal masuk room ('+((e&&e.code)||'error')+'). Coba lagi.');return false}
+  let nr;try{nr=await peerRoom(role,code)}catch(e){
+    if(e&&e.code==='taken')return 'taken';
+    lbSay(e&&e.code==='nolib'?'Library PeerJS gagal dimuat (cek internet / adblock), lalu refresh halaman.':'Gagal terhubung ke server ('+((e&&e.code)||'error')+'). Coba lagi.');return false}
   net={role,code,room:nr,on:false,conn:nr.connected(),q:0,evn:0,evs:[],evt:[],h:0,d:0,dd:1,s:0,rm:0,ps:0,snaps:[],off:null,lastIn:'',lastSend:0,gpeer:null,lostAt:0,pq:0,lq:-1,hostSeen:false,tok:Math.random()};
   const me=net;
   me.u1=nr.onPeers(c=>netPeers(me,c),e=>{if(net===me)netEnd('Koneksi room terputus ('+e.code+').')});
@@ -465,7 +509,7 @@ async function createRoom(){
   if(net)netLeave();
   lbSay('Membuat room…');
   for(let i=0;i<6;i++){
-    const code=genCode();if(!await netOpen('host',code))return;
+    const code=genCode();const ok=await netOpen('host',code);if(ok==='taken')continue;if(!ok)return;
     const me=net;await sleep(1300);if(net!==me)return;
     const clash=me.room.peers().some(p=>!p.isMe&&p.presence&&p.presence.role==='host');
     if(!clash){$('lbCode').textContent=code;$('lbCode').style.display='';$('lbBtns').style.display='none';$('lbJoin').style.display='none';lbSay('Menunggu lawan… kirim kode ini, lalu minta dia pilih ONLINE → GABUNG.');return}
