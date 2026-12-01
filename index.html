@@ -111,7 +111,7 @@ const W=1600,H=720,GROUND=640,NETX=800,NETTOP=430,NETHW=5,BR=20,G_BALL=1500,G_P=
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DIFF={EASY:{spd:340,err:85,react:.24,spike:.15,sup:.05,perf:.3,tj:.12,sdly:.2,aim:.3,pass:0,reach:92},NORMAL:{spd:500,err:20,react:.08,spike:.6,sup:.45,perf:.78,tj:.035,sdly:.07,aim:.8,pass:.4,reach:100},HARD:{spd:570,err:5,react:.025,spike:.95,sup:.9,perf:.98,tj:.01,sdly:.02,aim:1,pass:.85,reach:110}};
+const DIFF={EASY:{spd:340,err:85,react:.24,spike:.15,sup:.05,perf:.3,tj:.12,sdly:.2,aim:.3,pass:0,reach:92},NORMAL:{spd:540,err:12,react:.055,spike:.8,sup:.6,perf:.88,tj:.022,sdly:.045,aim:.9,pass:.6,reach:104},HARD:{spd:630,err:3,react:.016,spike:1,sup:.95,perf:1,tj:.005,sdly:.01,aim:1,pass:.9,reach:114}};
 let net=null,uiMode='cpu',mode='cpu',diff='NORMAL',sound=true,state='menu',prevState='play',timer=0,count=3,msg='',msgCol='#B7F34A',server='p',shake=0;
 let score={p:0,a:0};
 const ball={x:320,y:260,vx:0,vy:0,rot:0,glow:0,hold:true,trail:[]};
@@ -182,7 +182,7 @@ function doHit(p,tx){
     ball.vx=(clamp(ball.x+ball.vx*t,a,b)-ball.x)/t;
   }
   let sc=0;
-  if(wasSrv&&!ball.super){const ty=svT[p===P?'p':'a'],top=ty==='top';const tgt=NETX+p.dir*((top?300:220)+Math.random()*200+q*50-(100-p.st)*1.2);serveShot(p,tgt,top?G_BALL+800:G_BALL,top?25:60);ball.spin=ty;ball.age=0;ball.ph=Math.random()*6.28;sc=q===2?0:top?6:2;popAdd({x:p.x,y:p.y-165,txt:top?'TOPSPIN SERVE':'FLOAT SERVE',col:'#FF9F43',life:.9});if(top){setShake(6);sfx.spike()}}
+  if(wasSrv&&!ball.super){const ty=svT[p===P?'p':'a'],top=ty==='top';const tgt=(p===A&&mode==='cpu'&&A.aimX!==undefined)?A.aimX:NETX+p.dir*((top?300:220)+Math.random()*200+q*50-(100-p.st)*1.2);serveShot(p,tgt,top?G_BALL+800:G_BALL,top?25:60);ball.spin=ty;ball.age=0;ball.ph=Math.random()*6.28;sc=q===2?0:top?6:2;popAdd({x:p.x,y:p.y-165,txt:top?'TOPSPIN SERVE':'FLOAT SERVE',col:'#FF9F43',life:.9});if(top){setShake(6);sfx.spike()}}
   const cost=Math.round([14,5,0][q]*(wasSpin==='top'?1.6:wasSpin==='float'?1.25:1))+sc;p.st=Math.max(0,p.st-cost);p.stT=cost?1.2:.4;
   popAdd({x:p.x,y:p.y-130,txt:['BAD','GOOD','PERFECT'][q]+(cost?' -'+cost:''),col:['#FF5D73','#35D6E8','#B7F34A'][q],life:.9});
   hitInfo={spd:Math.hypot(ball.vx,ball.vy)*.1,h:(GROUND-ball.y)/80,y:ball.y,q,t:3.5};
@@ -192,7 +192,7 @@ function doHitOld(p,tx){
   const inc=Math.hypot(ball.vx,ball.vy),sup=sweet(p)&&ball.y<NETTOP-20&&(mode==='2p'||p===P||Math.random()<DIFF[diff].sup);ball.super=false;
   let spike=!sup&&air&&ball.y<p.y-70&&ball.y<NETTOP-25;
   if(sup){const d=Math.abs(ball.x-NETX),t=Math.max(.04,d/1500);ball.vx=dir*1500;ball.vy=clamp((NETTOP-32-ball.y-750*t*t)/t,-300,450);ball.super=true;freeze=.1;flash=.3;banner={t:1,txt:'SUPER SMASH!'};E('b')}
-  else if(spike){const d=Math.abs(ball.x-NETX),t=Math.max(.05,d/950);ball.vx=dir*950;ball.vy=clamp((NETTOP-25-ball.y-750*t*t)/t,-300,450);}
+  else if(spike){const d=Math.abs(ball.x-NETX),t=Math.max(.05,d/950);ball.vx=dir*950;ball.vy=clamp((NETTOP-25-ball.y-750*t*t)/t,-300,450);if(p===A&&mode==='cpu')serveShot(p,tx,G_BALL,28)}
   else{
     if(inc>800)tx=NETX+(tx-NETX)*(inc>1200?.45:.6);
     ball.vy=-880-clamp((ball.y-(p.y-110))/60,0,1)*240;
@@ -237,6 +237,7 @@ function predict(){
   }
   return pts;
 }
+function aimTarget(){const px=P.x+P.vx*.4;let t;if(A.ai){t=Math.abs(px-400)<150?(Math.random()<.5?90+Math.random()*110:NETX-130+Math.random()*70):clamp(800-px+(Math.random()*80-40),70,NETX-70)}else t=70+Math.random()*(NETX-140);return clamp(t,70,NETX-70)}
 function aiThink(dt){
   const D=DIFF[diff];
   A.tcd-=dt;
@@ -265,27 +266,27 @@ function aiThink(dt){
     else if(!A.ground&&A.lock)A.tx=clamp((spk?spk.x:ball.x)+42,840,W-40);
     else if(mode==='spk')A.tx=clamp(spk.x+40+A.err*.25,840,W-40);
     else if(rcv||stp){const pt=intent==='set'&&stp?stp:(rcv||stp);A.tx=clamp(pt.x+(intent==='set'?6:26)+A.err*clamp(pt.t/.8,.15,1)*(intent==='set'?.4:1),840,W-40)}
-    else A.tx=1180;
+    else A.tx=(ball.x>NETX-320&&ball.y<GROUND-200)?NETX+240:1150;
   }
   const dx=A.tx-A.x,mv=clamp(dx/30,-1,1)*D.spd/520;
   const jump=mode==='spk'&&A.ground&&A.dv<=0&&spk.t-tjump+A.tj<=.012&&Math.abs(A.x-(spk.x+40))<110;
   if(jump)A.lock=1;
   moveChar(A,dt,mv,jump,NETX+NETHW+30,W-40);
-  if(low&&A.ground&&A.dv<=0&&A.dcd<=0&&A.st>=8&&!A.lock&&(diff!=='EASY'||A.perf)){
+  if(low&&A.ground&&A.dv<=0&&A.dcd<=0&&A.st>=8&&!A.lock&&!(mine&&nT>=3)&&(diff!=='EASY'||A.perf)){
     const gap=low.x-A.x,ag=Math.abs(gap);
     if(low.t>.06&&low.t<.36&&ag-118>D.spd*low.t*.85&&ag<118+290)startDive(A,gap<0?-1:1);
   }
   const sx=intent==='set'?A.x-6:A.x-26,sy=intent==='set'?A.y-128:intent==='pass'?A.y-62:A.y-78;
   const dq=Math.hypot(ball.x-sx,ball.y-sy),d=Math.hypot(ball.x-A.x,ball.y-(A.y-75));
   const dn=Math.hypot(ball.x+ball.vx*dt-sx,ball.y+ball.vy*dt-sy);
-  if(!serveWait&&state==='play'&&ball.x>NETX-10&&A.cool<=0&&A.dv<=0){
+  if(!serveWait&&state==='play'&&ball.x>NETX-10&&A.cool<=0&&A.dv<=0&&!(mine&&nT>=3)){
     const lim=ball.super?.7:1,rise=ball.vy>-250;let go=false;
     if(A.lock&&!A.ground)go=(A.perf&&sweet(A))||dq<(A.perf?24:64);
     else if(rise){if(A.perf)go=dq<30*lim||(dq<64*lim&&dn>dq&&ball.vy>0);else go=dq<64*lim}
     if(!go&&d<D.reach&&ball.y>GROUND-70)go=true;
     if(go){if(intent==='hit'){A.ps=false;startHit(A)}else{A.ps=intent==='pass';startPass(A)}}
   }
-  A.aimX=clamp(A.ai?(P.x<NETX*.5?NETX-60-A.rr*90:70+A.rr*130):60+A.rr*(NETX-130),60,NETX-70);
+  A.aimX=aimTarget();
   tryHit(A,Math.max(D.reach,92),A.aimX);
 }
 function update(dt){
