@@ -649,7 +649,6 @@ addEventListener('keydown',e=>{
   else if(k===' '||k==='f'||k==='F'){e.preventDefault();if(!e.repeat&&live())startHit(P)}
   else if(mode==='2p'&&(k==='Enter'||k==='l'||k==='L')){e.preventDefault();if(!e.repeat&&live())startHit(A)}
   else if(k==='p'||k==='P'||k==='Escape'){state==='pause'?pause(false):pause(true)}
-  else if(k==='r'||k==='R'){if(state!=='menu')startMatch()}
   else if(k==='m'||k==='M')setSound(!sound);
 });
 addEventListener('keyup',e=>{if(map[e.key])keys[map[e.key]]=0;if(map2[e.key]&&!ON())keys2[map2[e.key]]=0});
