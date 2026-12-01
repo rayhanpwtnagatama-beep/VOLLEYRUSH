@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>VOLLEY RUSH</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{--bg:#0B1020;--bg2:#111A2E;--card:#17243B;--lime:#B7F34A;--cyan:#35D6E8;--h:#F3F6FC;--t2:#A6B3C8;--mut:#71819B;--bd:#34445E;--ctl:0px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -48,7 +49,6 @@ svg.ill{height:22cqh;width:auto;max-width:80%}
 #ctl button.act{background:var(--cyan);color:#0B1020}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -81,7 +81,7 @@ svg.ill{height:22cqh;width:auto;max-width:80%}
 <b>Online 1 vs 1 (dua perangkat):</b> pilih ONLINE, lalu BUAT ROOM dan kirim kode 4 karakter ke temanmu. Temanmu membuka link game yang sama, pilih ONLINE → masukkan kode → GABUNG. Pembuat room jadi P1 (kiri), yang gabung jadi P2 (kanan). Kontrol sama seperti 1 Player.<br>
 <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> suara<br>
 <b>3 Sentuhan:</b> tiap sisi maksimal 3 sentuhan sebelum bola harus menyeberang. Sentuhan ke-4 = kesalahan, poin untuk lawan. <b>Passing bawah:</b> tekan <kbd>E</kbd> (P2: <kbd>O</kbd>, tombol PASS di HP) saat bola di bawah kepala. Bola dilambungkan tinggi ke area dekat net di sisimu. <b>Set:</b> tombol yang sama saat bola di atas kepala. Bola diangkat di depan net untuk di-spike. HIT mengirim bola langsung ke lawan atau spike. Pass/set PERFECT lebih akurat dan tidak memakai stamina.<br>
-<b>Pancake (dive):</b> tekan <kbd>S</kbd>/<kbd>↓</kbd> (tombol DIVE di HP) untuk meluncur ke arah gerak, telapak tangan datar di lantai, untuk menjangkau bola rendah yang jauh. Bola dipantulkan tinggi. Memakai stamina, ada cooldown.<br><b>Timing:</b> pukul saat bola masuk lingkaran putus-putus di dekat tanganmu. PERFECT tidak memakai stamina, GOOD sedikit, BAD banyak. Stamina rendah melemahkan gerak dan pukulan. Posisi dan sudut bola juga menentukan kecepatan.<br><b>Servis:</b> tekan HIT untuk melempar bola, lalu tekan lagi saat bola turun ke lingkaran. Ganti jenis servis dengan <kbd>Q</kbd> (P2: <kbd>K</kbd>) atau tombol SERVE di HP. <b>Float:</b> lambat dan meliuk tak terduga, receive tidak sempurna +25% stamina. <b>Topspin:</b> cepat dan menukik, receive tidak sempurna +60% stamina (server kehilangan sedikit stamina kecuali servis PERFECT).<br><b>Super Smash:</b> pukul tepat di puncak lompatan saat bola ada di depanmu (lingkaran oranye muncul). Bola super cepat dan sangat sulit diterima.<br><b>Tips:</b> pukul saat melompat untuk spike yang keras. Pukulan dari bawah menghasilkan lambungan tinggi. Di layar sentuh, pakai tombol di bawah lapangan.
+<b>Pancake (dive):</b> tekan <kbd>S</kbd>/<kbd>↓</kbd> (tombol DIVE di HP) untuk meluncur ke arah gerak, telapak tangan datar di lantai, untuk menjangkau bola rendah yang jauh. Bola dipantulkan tinggi. Memakai stamina, ada cooldown.<br><b>Timing:</b> pukul saat bola masuk lingkaran putus-putus di dekat tanganmu. PERFECT tidak memakai stamina, GOOD sedikit, BAD banyak. Stamina rendah melemahkan gerak dan pukulan. Posisi dan sudut bola juga menentukan kecepatan.<br><b>Servis:</b> tekan HIT untuk melempar bola, lalu tekan lagi saat bola turun ke lingkaran. Servis harus melewati net. Setelah servis, server tidak boleh menyentuh bola lagi (tidak bisa pass, set, atau pukul), dan servis yang jatuh di sisi sendiri = kesalahan, poin untuk lawan. Ganti jenis servis dengan <kbd>Q</kbd> (P2: <kbd>K</kbd>) atau tombol SERVE di HP. <b>Float:</b> lambat dan meliuk tak terduga, receive tidak sempurna +25% stamina. <b>Topspin:</b> cepat dan menukik, receive tidak sempurna +60% stamina (server kehilangan sedikit stamina kecuali servis PERFECT).<br><b>Super Smash:</b> pukul tepat di puncak lompatan saat bola ada di depanmu (lingkaran oranye muncul). Bola super cepat dan sangat sulit diterima.<br><b>Tips:</b> pukul saat melompat untuk spike yang keras. Pukulan dari bawah menghasilkan lambungan tinggi. Di layar sentuh, pakai tombol di bawah lapangan.
 </div>
 <button class="pri" id="bBack">BACK</button>
 </div>
@@ -117,7 +117,7 @@ let score={p:0,a:0};
 const ball={x:320,y:260,vx:0,vy:0,rot:0,glow:0,hold:true,trail:[]};
 const mk=(x,dir,col)=>({x,y:GROUND,vx:0,vy:0,dir,col,ph:0,swing:0,cool:0,win:0,st:100,stT:0,dv:0,dd:1,dcd:0,dhit:false,want:0,tx:x,tcd:0,jmp:false,err:0,ground:true,spk:0,perf:1,tj:0,lock:0,ai:1,rr:.5,kind:'hit',ps:false,pass:false});
 let P=mk(400,1,'#B7F34A'),A=mk(1200,-1,'#35D6E8');
-let parts=[],rings=[],freeze=0,flash=0,banner=null,pops=[],hitInfo=null,tossed=false,serveWait=false,serveT=0,netAmp=0,svT={p:'float',a:'float'},lastSide=null,tc=0;
+let parts=[],rings=[],freeze=0,flash=0,banner=null,pops=[],hitInfo=null,tossed=false,serveWait=false,serveT=0,netAmp=0,svT={p:'float',a:'float'},lastSide=null,tc=0,srvSide=null;
 const sweet=p=>{const fr=(ball.x-p.x)*p.dir;return !ball.hold&&!p.ground&&p.y<GROUND-110&&Math.abs(p.vy)<190&&fr>10&&fr<75&&ball.y>p.y-140&&ball.y<p.y-60&&Math.hypot(ball.x-p.x,ball.y-(p.y-75))<REACH};
 const keys={l:0,r:0,j:0},keys2={l:0,r:0,j:0};
 const live=()=>state==='play'||state==='countdown'||state==='point';
@@ -135,20 +135,20 @@ function setSound(v){sound=v;$('bSnd2').textContent=v?'SOUND ON':'SOUND OFF';$('
 /* screens */
 function show(id){['menu','how','lobby','pause','over'].forEach(s=>$(s).classList.toggle('on',s===id));$('hud').classList.toggle('on',!id)}
 function resetPlayers(){const a=P.st,b=A.st;P=mk(400,1,'#B7F34A');A=mk(1200,-1,'#35D6E8');P.st=Math.min(100,a+25);A.st=Math.min(100,b+25)}
-function serve(){resetPlayers();ball.super=false;ball.spin=null;lastSide=null;tc=0;if(mode==='cpu')svT.a=Math.random()<.25+.6*DIFF[diff].aim?'top':'float';A.perf=Math.random()<DIFF[diff].perf;tossed=false;serveWait=true;serveT=0;ball.x=server==='p'?320:960;ball.y=250;ball.vx=ball.vy=0;ball.hold=true;ball.trail=[];state='countdown';count=3;timer=0;msg='';sfx.beep()}
+function serve(){resetPlayers();ball.super=false;ball.spin=null;lastSide=null;tc=0;srvSide=null;if(mode==='cpu')svT.a=Math.random()<.25+.6*DIFF[diff].aim?'top':'float';A.perf=Math.random()<DIFF[diff].perf;tossed=false;serveWait=true;serveT=0;ball.x=server==='p'?320:960;ball.y=250;ball.vx=ball.vy=0;ball.hold=true;ball.trail=[];state='countdown';count=3;timer=0;msg='';sfx.beep()}
 function startMatch(){score={p:0,a:0};server='p';parts=[];rings=[];pops=[];hitInfo=null;P.st=A.st=100;show(null);serve()}
 function pause(on){if(ON())return;if(on&&(state==='play'||state==='countdown'||state==='point')){prevState=state;state='pause';show('pause')}else if(!on&&state==='pause'){state=prevState;show(null)}}
 function toMenu(){if(net)netLeave();state='menu';show('menu')}
 
 /* hitting */
 const nOff=y=>netAmp*Math.sin((y-NETTOP)/(GROUND-NETTOP)*Math.PI)*Math.cos(performance.now()/40);
-function startDive(p,dd){if(state!=='play'||serveWait||!p.ground||p.dv>0||p.dcd>0||p.st<8)return;p.dv=.4;p.dd=dd;p.dhit=false;p.dcd=1.1;p.st=Math.max(0,p.st-10);p.stT=1.2;sfx.beep()}
+function startDive(p,dd){if(state!=='play'||srvSide===(p===P?'p':'a')||serveWait||!p.ground||p.dv>0||p.dcd>0||p.st<8)return;p.dv=.4;p.dd=dd;p.dhit=false;p.dcd=1.1;p.st=Math.max(0,p.st-10);p.stT=1.2;sfx.beep()}
 function pancake(p){p.dhit=true;ball.super=false;ball.spin=null;tossed=false;ball.hold=false;ball.vy=-860-Math.abs(p.vx)*.1;ball.vx=p.dir*(150+Math.abs(p.vx)*.12);ball.glow=.2;fx(ball.x,ball.y,'#35D6E8',12);setShake(5);sfx.hit();popAdd({x:p.x,y:p.y-110,txt:'PANCAKE!',col:'#35D6E8',life:.9});hitInfo={spd:Math.hypot(ball.vx,ball.vy)*.1,h:(GROUND-ball.y)/80,y:ball.y,q:1,t:3.5}}
 function togSv(w){svT[w]=svT[w]==='top'?'float':'top';sfx.beep();$('bSv').textContent='SERVE: '+(svT.p==='top'?'TOPSPIN':'FLOAT')}
 function toss(p){ball.hold=false;serveWait=false;tossed=true;ball.vx=0;ball.vy=-760;sfx.hit()}
-function startHit(p){if(p.dv>0)return;if(state==='play'&&serveWait&&p.cool<=0&&((server==='p')===(p===P))){toss(p);p.cool=.3;p.swing=.2;return}if(p.cool>0)return;p.cool=.32;p.swing=.25;p.win=.14;p.kind='hit'}
-function touch(p){const s=p===P?'p':'a';if(lastSide!==s){lastSide=s;tc=0}tc++;if(tc>3){pointScored(s==='p'?'a':'p');msg='4 TOUCHES!';return false}return true}
-function startPass(p){if(p.dv>0)return;if(serveWait||tossed){startHit(p);return}if(p.cool>0)return;p.cool=.32;p.swing=.25;p.win=.14;p.kind='ps'}
+function startHit(p){if(p.dv>0||srvSide===(p===P?'p':'a'))return;if(state==='play'&&serveWait&&p.cool<=0&&((server==='p')===(p===P))){toss(p);p.cool=.3;p.swing=.2;return}if(p.cool>0)return;p.cool=.32;p.swing=.25;p.win=.14;p.kind='hit'}
+function touch(p){const s=p===P?'p':'a';if(srvSide&&s!==srvSide)srvSide=null;if(lastSide!==s){lastSide=s;tc=0}tc++;if(tc>3){pointScored(s==='p'?'a':'p');msg='4 TOUCHES!';return false}return true}
+function startPass(p){if(p.dv>0||srvSide===(p===P?'p':'a'))return;if(serveWait||tossed){startHit(p);return}if(p.cool>0)return;p.cool=.32;p.swing=.25;p.win=.14;p.kind='ps'}
 function doPass(p){
   const dir=p.dir,set=ball.y<p.y-100,ix=p.x+dir*(set?6:26),iy=set?p.y-128:p.y-62;
   const dq=Math.hypot(ball.x-ix,ball.y-iy),q=dq<34?2:dq<64?1:0;
@@ -172,7 +172,7 @@ function fx(x,y,col,n){E('f',Math.round(x),Math.round(y),col,n);for(let i=0;i<n;
 function serveShot(p,tx,g,mg){const dn=Math.abs(NETX-ball.x);let vx=900,vy=0;for(let i=0;i<4;i++){const tn=dn/vx;vy=Math.min((NETTOP-mg-ball.y-.5*g*tn*tn)/tn,300);const t=(-vy+Math.sqrt(vy*vy+2*g*(GROUND-BR-ball.y)))/g;vx=clamp(Math.abs(tx-ball.x)/t,500,1300)}ball.vx=p.dir*vx;ball.vy=vy}
 function doHit(p,tx){
   const ix=p.x+p.dir*26,iy=p.y-78,dq=Math.hypot(ball.x-ix,ball.y-iy),fr=(ball.x-p.x)*p.dir,hy=iy-ball.y;
-  const wasSrv=tossed,wasSpin=ball.spin;tossed=false;ball.spin=null;doHitOld(p,tx);
+  const wasSrv=tossed,wasSpin=ball.spin;tossed=false;ball.spin=null;doHitOld(p,tx);if(wasSrv)srvSide=p===P?'p':'a';
   let q=dq<34?2:dq<64?1:0;if(ball.super)q=2;
   if(!ball.super){
     const m=clamp((.8+q*.16)*(.75+.25*p.st/100)*(1+clamp(fr/150,-.2,.2)),.6,1.35);
@@ -204,6 +204,7 @@ function doHitOld(p,tx){
   if(sup){setShake(16);sfx.sup()}else if(spike){setShake(8);sfx.spike()}else sfx.hit();
 }
 function tryHit(p,reach,tx){
+  if(srvSide===(p===P?'p':'a'))return;
   if(p.dv>0&&!p.dhit&&!ball.hold&&state==='play'){const hx=p.x+p.dd*50,hy=GROUND-12;if(Math.hypot(ball.x-hx,ball.y-hy)<BR+54&&ball.y>GROUND-130){p.dhit=true;if(touch(p))pancake(p)}}
   if(p.win<=0||ball.hold||state!=='play')return;
   if(ball.super)reach*=.7;
@@ -331,7 +332,7 @@ function ballStep(dt){
       if(vn<0){const top=ny<-.6,e=top?.2:.04;ball.super=false;ball.vx-=(1+e)*vn*nx;ball.vy-=(1+e)*vn*ny;if(Math.abs(vn)>120){sfx.net();netAmp=Math.min(14,Math.abs(vn)*.012);rings.push({x:cx,y:clamp(ball.y,NETTOP,GROUND),r:6,life:.2,col:'#EAF3FF'})}if(top){ball.vx*=.96;if(Math.abs(ball.vx)<140)ball.vx+=Math.sign(ball.vx||ball.x-NETX||1)*500*h}}
       if(ny>=-.6){ball.vy*=.97;ball.vx*=.9}
     }
-    if(ball.y+BR>=GROUND){ball.y=GROUND-BR;if(state==='play')pointScored(ball.x<NETX?'a':'p');return}
+    if(ball.y+BR>=GROUND){ball.y=GROUND-BR;if(state==='play'){const fault=srvSide&&((ball.x<NETX)===(srvSide==='p'));pointScored(ball.x<NETX?'a':'p');if(fault)msg='SERVE FAULT!'}return}
   }
   ball.rot+=ball.vx*dt*(ball.spin==='top'?.05:.02);ball.glow=Math.max(0,ball.glow-dt);
   ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>10)ball.trail.shift();
@@ -443,7 +444,7 @@ function draw(){
 }
 
 
-/* ===== online 1v1 (room capability, host-authoritative) ===== */
+/* ===== online 1v1 (PeerJS, host-authoritative) ===== */
 const NET_DELAY=85;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const lbSay=t=>{$('lbMsg').textContent=t};
@@ -458,7 +459,7 @@ function peerRoom(role,code){
   return new Promise((resolve,reject)=>{
     if(typeof Peer==='undefined'){reject({code:'nolib'});return}
     const id='vr-'+code.toLowerCase();
-    const st={mine:{},theirs:null,conn:null,pcb:[],ecb:[],ccb:[],isOpen:false,dead:false,myId:null,pendingErr:null,opened:false};
+    const st={mine:{},theirs:null,conn:null,pcb:[],ecb:[],ccb:[],isOpen:false,dead:false,myId:null,pendingErr:null,opened:false,nf:false};
     const peer=role==='host'?new Peer(id,PEER_CFG):new Peer(PEER_CFG);
     const list=()=>{
       const a=[{isMe:true,sameTab:true,kind:'viewer',peer:st.myId||role,presence:st.mine}];
@@ -474,7 +475,7 @@ function peerRoom(role,code){
       c.on('error',()=>{})};
     const fail=e=>{if(st.ecb.length)st.ecb.slice().forEach(f=>f(e));else st.pendingErr=e};
     const room={
-      connected:()=>st.isOpen,
+      connected:()=>st.isOpen,notFound:()=>!!st.nf,
       peers:()=>list().peers,
       onPeers(cb,ecb){st.pcb.push(cb);if(ecb){st.ecb.push(ecb);if(st.pendingErr){const e=st.pendingErr;st.pendingErr=null;setTimeout(()=>ecb(e),0)}}setTimeout(()=>{if(!st.dead)cb(list())},0);return()=>{st.pcb=st.pcb.filter(f=>f!==cb);st.ecb=st.ecb.filter(f=>f!==ecb)}},
       onConnection(cb){st.ccb.push(cb);return()=>{st.ccb=st.ccb.filter(f=>f!==cb)}},
@@ -491,7 +492,7 @@ function peerRoom(role,code){
       resolve(room)});
     peer.on('error',e=>{
       if(!st.opened){reject({code:e.type==='unavailable-id'?'taken':(e.type||'error')});return}
-      if(e.type==='peer-unavailable')return; // guest: host belum ada -> ditangani timeout "room tidak ditemukan"
+      if(e.type==='peer-unavailable'){st.nf=true;return}
       fail({code:e.type||'error'})});
     peer.on('disconnected',()=>{if(!st.dead&&!peer.destroyed){try{peer.reconnect()}catch(e){}}});
   })}
@@ -521,8 +522,13 @@ async function joinRoom(){
   if(net)netLeave();
   lbSay('Mencari room '+code+'…');
   if(!await netOpen('guest',code))return;
-  const me=net;await sleep(5000);
-  if(net===me&&!me.on&&!me.hostSeen)netEnd('Room '+code+' tidak ditemukan. Cek kodenya, pastikan temanmu sudah BUAT ROOM.')}
+  const me=net;const t0=performance.now();
+  while(net===me&&!me.on&&!me.hostSeen){
+    if(me.room.notFound()){netEnd('Room '+code+' tidak ada di server. Cek kodenya, dan pastikan temanmu sudah BUAT ROOM dan layar kodenya masih terbuka.');return}
+    const sec=Math.round((performance.now()-t0)/1000);
+    if(sec>=25){netEnd('Room '+code+' ketemu, tapi koneksi langsung ke temannya gagal. Biasanya karena jaringan memblokir WebRTC (wifi kampus/kantor). Coba pakai hotspot HP atau jaringan lain.');return}
+    lbSay('Menghubungkan ke room '+code+'… '+sec+' dtk');
+    await sleep(300)}}
 function netPeers(me,ch){
   if(net!==me)return;
   const ps=ch.peers;
