@@ -135,7 +135,7 @@ function setSound(v){sound=v;$('bSnd2').textContent=v?'SOUND ON':'SOUND OFF';$('
 /* screens */
 function show(id){['menu','how','lobby','pause','over'].forEach(s=>$(s).classList.toggle('on',s===id));$('hud').classList.toggle('on',!id)}
 function resetPlayers(){const a=P.st,b=A.st;P=mk(400,1,'#B7F34A');A=mk(1200,-1,'#35D6E8');P.st=Math.min(100,a+25);A.st=Math.min(100,b+25)}
-function serve(){resetPlayers();ball.super=false;ball.spin=null;lastSide=null;tc=0;srvSide=null;if(mode==='cpu')svT.a=Math.random()<.25+.6*DIFF[diff].aim?'top':'float';A.perf=Math.random()<DIFF[diff].perf;tossed=false;serveWait=true;serveT=0;ball.x=server==='p'?320:960;ball.y=250;ball.vx=ball.vy=0;ball.hold=true;ball.trail=[];state='countdown';count=3;timer=0;msg='';sfx.beep()}
+function serve(){resetPlayers();ball.super=false;ball.spin=null;lastSide=null;tc=0;srvSide=null;if(mode==='cpu')svT.a=((P.st<55&&diff!=='EASY')||Math.random()<.25+.6*DIFF[diff].aim)?'top':'float';A.perf=Math.random()<DIFF[diff].perf;tossed=false;serveWait=true;serveT=0;ball.x=server==='p'?320:960;ball.y=250;ball.vx=ball.vy=0;ball.hold=true;ball.trail=[];state='countdown';count=3;timer=0;msg='';sfx.beep()}
 function startMatch(){score={p:0,a:0};server='p';parts=[];rings=[];pops=[];hitInfo=null;P.st=A.st=100;show(null);serve()}
 function pause(on){if(ON())return;if(on&&(state==='play'||state==='countdown'||state==='point')){prevState=state;state='pause';show('pause')}else if(!on&&state==='pause'){state=prevState;show(null)}}
 function toMenu(){if(net)netLeave();state='menu';show('menu')}
@@ -237,7 +237,12 @@ function predict(){
   }
   return pts;
 }
-function aimTarget(){const px=P.x+P.vx*.4;let t;if(A.ai){t=Math.abs(px-400)<150?(Math.random()<.5?90+Math.random()*110:NETX-130+Math.random()*70):clamp(800-px+(Math.random()*80-40),70,NETX-70)}else t=70+Math.random()*(NETX-140);return clamp(t,70,NETX-70)}
+function aimTarget(){
+  const D=DIFF[diff],px=P.x+P.vx*.45,lowSt=P.st<35?1.25:1;
+  if(!A.ai)return 70+Math.random()*(NETX-140);
+  const c=[];let top=-1e9;
+  for(let x=70;x<=NETX-70;x+=30){const bonus=(px<330&&x>NETX-190)||(px>470&&x<210)?90:0,sc=Math.abs(x-px)*lowSt+bonus;c.push([x,sc]);if(sc>top)top=sc}
+  const g=c.filter(e=>e[1]>=top-55);return g[Math.floor(Math.random()*g.length)][0]}
 function aiThink(dt){
   const D=DIFF[diff];
   A.tcd-=dt;
@@ -255,9 +260,9 @@ function aiThink(dt){
     }
   }
   const mine=lastSide==='a',nT=mine?tc:0;
-  let intent='hit';
-  if(!tossed&&!ball.super){if(mine&&nT===1&&A.ps)intent='set';else if(nT===0&&A.pass)intent='pass'}
   const wantSpk=A.spk||(mine&&nT===2&&diff!=='EASY');
+  let intent='hit';
+  if(!tossed&&!ball.super){if(mine&&nT===1&&A.ps)intent=(stp&&Math.abs(A.x-(stp.x+6))<=D.spd*stp.t+50)?'set':'hit';else if(nT===0&&A.pass&&!(wantSpk&&spk&&rcv&&spk.x+40<=W-40&&Math.abs(A.x-(spk.x+40))<=D.spd*spk.t+60))intent='pass'}
   const tjump=880*(.88+.12*clamp(A.st/35,0,1))/G_P;
   if(intent==='hit'&&spk&&rcv&&wantSpk&&A.ground){const sx=spk.x+40;if(sx<=W-40&&spk.t-tjump+A.tj>=-.02&&Math.abs(A.x-sx)<=D.spd*Math.max(0,spk.t-.1)+60)mode='spk'}
   if(A.tcd<=0){
@@ -274,14 +279,14 @@ function aiThink(dt){
   moveChar(A,dt,mv,jump,NETX+NETHW+30,W-40);
   if(low&&A.ground&&A.dv<=0&&A.dcd<=0&&A.st>=8&&!A.lock&&!(mine&&nT>=3)&&(diff!=='EASY'||A.perf)){
     const gap=low.x-A.x,ag=Math.abs(gap);
-    if(low.t>.06&&low.t<.36&&ag-118>D.spd*low.t*.85&&ag<118+290)startDive(A,gap<0?-1:1);
+    if(low.t>.05&&low.t<.45&&ag-118>D.spd*low.t*(diff==='HARD'?.7:.85)&&ag<118+300)startDive(A,gap<0?-1:1);
   }
   const sx=intent==='set'?A.x-6:A.x-26,sy=intent==='set'?A.y-128:intent==='pass'?A.y-62:A.y-78;
   const dq=Math.hypot(ball.x-sx,ball.y-sy),d=Math.hypot(ball.x-A.x,ball.y-(A.y-75));
   const dn=Math.hypot(ball.x+ball.vx*dt-sx,ball.y+ball.vy*dt-sy);
   if(!serveWait&&state==='play'&&ball.x>NETX-10&&A.cool<=0&&A.dv<=0&&!(mine&&nT>=3)){
     const lim=ball.super?.7:1,rise=ball.vy>-250;let go=false;
-    if(A.lock&&!A.ground)go=(A.perf&&sweet(A))||dq<(A.perf?24:64);
+    if(A.lock&&!A.ground)go=(A.perf&&sweet(A))||dq<(A.perf?24:64)||(dq<80&&dn>dq);
     else if(rise){if(A.perf)go=dq<30*lim||(dq<64*lim&&dn>dq&&ball.vy>0);else go=dq<64*lim}
     if(!go&&d<D.reach&&ball.y>GROUND-70)go=true;
     if(go){if(intent==='hit'){A.ps=false;startHit(A)}else{A.ps=intent==='pass';startPass(A)}}
@@ -310,7 +315,7 @@ function update(dt){
   if(state!=='play'&&state!=='countdown'&&state!=='point')return;
   if(serveWait){const S=server==='p'?P:A;ball.x=S.x+S.dir*30;ball.y=S.y-130+Math.sin(performance.now()/180)*4;if(state==='play'&&mode==='cpu'&&server==='a'&&(serveT+=dt)>.9)startHit(A)}
   if(mode==='cpu')aiThink(dt);else{moveChar(A,dt,keys2.r-keys2.l,keys2.j>0,NETX+NETHW+30,W-40);tryHit(A,REACH,NETX-(140+clamp(.5+(A.x-ball.x)/220,0,1)*370))}
-  if(ball.x<NETX){const D=DIFF[diff];A.err=(Math.random()*2-1)*D.err*(1+clamp((Math.hypot(ball.vx,ball.vy)-700)/500,0,1)*1.2);A.spk=Math.random()<D.spike;A.perf=Math.random()<D.perf;A.tj=(Math.random()*2-1)*D.tj;A.ai=Math.random()<D.aim;A.rr=Math.random();A.pass=Math.random()<D.pass}
+  if(ball.x<NETX){const D=DIFF[diff];A.err=(Math.random()*2-1)*D.err*(1+clamp((Math.hypot(ball.vx,ball.vy)-700)/500,0,1)*1.2);A.spk=Math.random()<D.spike||P.st<35;A.perf=Math.random()<D.perf;A.tj=(Math.random()*2-1)*D.tj;A.ai=Math.random()<D.aim;A.rr=Math.random();A.pass=Math.random()<D.pass}
   if(state!=='point')ballStep(dt);
 }
 function ballStep(dt){
